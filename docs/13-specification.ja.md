@@ -10,7 +10,7 @@
 ここに載っている挙動は、テスト実行のたびに証明される。
 
 
-全6領域・**4045仕様項目**。
+全6領域・**4049仕様項目**。
 
 
 ## コアドメイン (madake-core)
@@ -743,6 +743,7 @@
 - 図枠を指定していないときも、誰も知らないidのときも、同梱のjis-a3へフォールバックするので図面は必ず出せる。 <sub>`an_unknown_frame_template_id_falls_back_to_jis_a3`</sub>
 - 図枠テンプレートは用紙に依存しない定義で、シートの用紙にそのまま描かれる(図枠を替えても用紙サイズは変わらない)。 <sub>`a_frame_template_does_not_change_the_paper_size`</sub>
 - ゾーンの目盛文字はテンプレートが決める: 数字は1,2,3…、英字はA,B,C…でZの次はAへ戻る。 <sub>`zone_labels_follow_the_configured_style`</sub>
+- 0始まりの数字の目盛はEPLANの列のように0,1,2…と数える。 <sub>`zero_based_numeric_labels_start_at_zero`</sub>
 - 図枠エディタはユーザー図枠をユーザーの置き場へ{id}.jsonとして保存し、一覧にはその編集内容がユーザー図枠として並ぶ。 <sub>`the_frame_editor_saves_a_user_frame_that_lists_back`</sub>
 - 同梱の図枠と同じidでの保存は拒否して何も書かない(別名で保存させる)。 <sub>`saving_over_a_bundled_frame_id_is_refused`</sub>
 - 壊れた図枠(改訂欄の列幅の合計が表題欄の幅と違う)や、ファイル名にできないidは拒否して何も書かない。 <sub>`an_invalid_frame_or_id_is_not_saved`</sub>
@@ -1197,6 +1198,7 @@
 - デバイスの接点はシート順→ゾーン順に並ぶので、端子対の連番は図面の読み順どおりになる。 <sub>`contacts_are_ordered_by_sheet_then_zone`</sub>
 - 端子対はIEC 60947-1に従い、先頭の数字が接点の連番、末尾がa接点なら3/4・b接点なら1/2になる。 <sub>`terminal_pairs_follow_iec_position_and_function_digits`</sub>
 - コイル下の接点マップには、配置済みの接点が端子対と図面上の住所とともに並ぶ。 <sub>`contact_map_lists_used_contacts_with_their_addresses`</sub>
+- 実際の端子番号を持たせた接点はその番号で並び、それ以外の接点は並び順の番号のまま。 <sub>`contact_map_uses_the_terminal_numbers_written_on_the_contact`</sub>
 - 部品の接点構成が分かっているときは、まだ使っていない接点も行として並び、所在の代わりに「—」が入る。 <sub>`contact_map_shows_dash_for_unused_contacts`</sub>
 - 接点構成が分からないときは実際に描かれた接点だけが並び、空の行は作られない。 <sub>`contact_map_omits_unused_rows_without_contact_config`</sub>
 - それぞれの接点の脇には、その接点を動かすコイルの住所が丸括弧付きで出る。 <sub>`contact_shows_the_location_of_its_coil`</sub>
@@ -1544,6 +1546,7 @@
 - 機能ラベルの無いシンボルは従来どおり、参照記号と型番だけを添えて描かれる。 <sub>`a_symbol_without_a_function_label_is_drawn_as_before`</sub>
 - 横向きの配線の線番は、配線の中点の2.5mm上に等幅フォントで描かれる。 <sub>`svg_draws_wire_number_above_a_horizontal_wire`</sub>
 - 縦向きの配線の線番は、配線の中点の2.5mm左に描かれる。 <sub>`svg_draws_wire_number_left_of_a_vertical_wire`</sub>
+- 縦の線番を有効にすると、縦向きの配線の線番は配線に沿って回転し、配線の2.5mm左に描かれる。 <sub>`svg_can_write_wire_numbers_along_vertical_wires`</sub>
 - 1つのネットの線番は、何本のワイヤで描かれていても、最も長い線分の中点に1回だけ描かれる。 <sub>`svg_draws_the_wire_number_once_on_the_longest_segment`</sub>
 - 線番の無いネットには線番テキストを一切描かない。 <sub>`svg_omits_wire_number_for_unnumbered_nets`</sub>
 - ハーネス境界は、囲んだ配線のまわりに破線の矩形 (IEC 61082-1のグループ囲み) として描かれる。 <sub>`svg_draws_a_harness_as_a_dashed_rectangle`</sub>
@@ -2092,6 +2095,7 @@
 ### xref
 
 - ゾーンアドレスは行の英字(上から)と列の数字(左から)を組み合わせた「B3」形式になる。 <sub>`zone_address_combines_row_letter_and_column_number`</sub>
+- シートはゾーン住所をEPLAN流 (0始まりの列を先に、次に行の英字、例「8:B」) で書ける。 <sub>`zone_address_can_be_written_eplan_style`</sub>
 - 図枠の外にある点は、無効なアドレスにはならず最も近いゾーンに丸められる。 <sub>`zone_address_clamps_points_outside_the_frame`</sub>
 - 別々のシートに置かれた同名のネットラベルは、プロジェクト全体では1つのネットに統合される。 <sub>`same_named_labels_merge_into_one_project_net`</sub>
 - ラベル名が違うネットは、シートを跨いでも統合されず別のネットのままになる。 <sub>`differently_named_labels_stay_separate_nets`</sub>

@@ -24,6 +24,9 @@ use crate::wire_note::{NoteAlign, WireNote};
 
 /// 接点構成を持たせるシンボル属性のキー。部品DBの`contact_config`列を配置時に写す。
 pub const CONTACT_CONFIG_ATTR: &str = "contact_config";
+/// Attribute holding the real terminal numbers of a contact ("21-22"), used in the contact map instead of the position.
+/// 接点の実際の端子番号 ("21-22") を持たせる属性のキー。接点マップは並び順の番号の代わりにこれを書く。
+pub const TERMINALS_ATTR: &str = "terminals";
 /// 未使用の接点行に書く記号 (デザイン確定: 全角ダッシュ)。
 pub const CONTACT_UNUSED: &str = "—";
 /// リレーコイルのシンボルid。
@@ -102,6 +105,10 @@ pub struct RelayFunction {
     pub sheet_name: String,
     /// ゾーンアドレス (例 "C2")。
     pub zone: String,
+    /// Terminal numbers written on the contact itself (`attrs["terminals"]`, e.g. "21-22"); None = numbered by position.
+    /// 接点に書いた実際の端子番号 (`attrs["terminals"]`、例 "21-22")。Noneなら並び順で採番する。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terminals: Option<String>,
 }
 
 impl RelayFunction {
@@ -257,7 +264,7 @@ impl RelayDevice {
             .iter()
             .enumerate()
             .map(|(i, c)| ContactMapRow {
-                terminals: terminal_pair(i + 1, c.role),
+                terminals: c.terminals.clone().unwrap_or_else(|| terminal_pair(i + 1, c.role)),
                 address: c.address(),
                 role: c.role,
                 entity_id: Some(c.entity_id),
@@ -342,6 +349,11 @@ pub fn relay_devices(project: &Project) -> Vec<RelayDevice> {
                 sheet_no: i + 1,
                 sheet_name: sheet.name.clone(),
                 zone: crate::xref::zone_at(sheet, s.at),
+                terminals: s
+                    .attrs
+                    .get(TERMINALS_ATTR)
+                    .map(|v| v.trim().to_string())
+                    .filter(|v| !v.is_empty()),
             };
             match role {
                 RelayRole::Coil => device.coils.push(function),
@@ -1044,6 +1056,26 @@ mod tests {
             "1個目=a接点13-14、2個目=b接点21-22"
         );
         assert!(rows.iter().all(|r| r.entity_id.is_some()));
+    }
+
+    /// A contact carrying its real terminal numbers is listed with them; the others keep the position numbering.
+    /// 実際の端子番号を持たせた接点はその番号で並び、それ以外の接点は並び順の番号のまま。
+    #[test]
+    fn contact_map_uses_the_terminal_numbers_written_on_the_contact() {
+        let project = project_with(
+            1,
+            vec![
+                (0, symbol(COIL_SYMBOL_ID, "K1", 20.0, 20.0)),
+                (0, with_attr(symbol(CONTACT_NC_SYMBOL_ID, "K1", 250.0, 70.0), TERMINALS_ATTR, "21-22")),
+                (0, symbol(CONTACT_NO_SYMBOL_ID, "K1", 350.0, 70.0)),
+            ],
+        );
+        let rows = relay_devices(&project)[0].contact_map();
+        assert_eq!(
+            rows.iter().map(|r| r.terminals.as_str()).collect::<Vec<_>>(),
+            vec!["21-22", "23-24"],
+            "1個目は書いた番号、2個目は並び順のa接点"
+        );
     }
 
     /// When the part's contact configuration is known, the unused contacts are listed too, with a dash instead of an address.

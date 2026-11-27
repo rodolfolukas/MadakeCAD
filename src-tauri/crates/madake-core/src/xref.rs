@@ -85,6 +85,23 @@ pub struct ProjectNetlist {
 /// 用紙座標のゾーンアドレス (例 "B3")。行=英字を上から、列=数字を左から数える。
 /// 図枠の外の点は最も近いゾーンに丸める。
 pub fn zone_at(sheet: &Sheet, p: Point) -> String {
+    let (row, col) = zone_grid(sheet, p);
+    match &sheet.zone_address {
+        None => format!("{}{}", char::from(b'A' + (row % 26) as u8), col + 1),
+        Some(z) => {
+            let (c, r) = (z.col_labels.label(col), z.row_labels.label(row));
+            if z.col_first {
+                format!("{c}{}{r}", z.separator)
+            } else {
+                format!("{r}{}{c}", z.separator)
+            }
+        }
+    }
+}
+
+/// 0始まりの (行, 列)。図枠の外の点は最も近いゾーンに丸める。読み順の比較はこれで行う
+/// (住所の書き方 [`Sheet::zone_address`] に左右されない)。
+pub fn zone_grid(sheet: &Sheet, p: Point) -> (u32, u32) {
     let (pw, ph) = sheet.paper_mm();
     let m = crate::svg::FRAME_MARGIN;
     let cols = sheet.zone_cols.max(1) as f64;
@@ -93,8 +110,7 @@ pub fn zone_at(sheet: &Sheet, p: Point) -> String {
     let zh = (ph - 2.0 * m) / rows;
     let col = (((p.x - m) / zw).floor() as i64).clamp(0, cols as i64 - 1);
     let row = (((p.y - m) / zh).floor() as i64).clamp(0, rows as i64 - 1);
-    let letter = char::from(b'A' + (row % 26) as u8);
-    format!("{letter}{}", col + 1)
+    (row as u32, col as u32)
 }
 
 /// プロジェクト内の全ネットラベルの所在を、ラベル名ごとにまとめて返す。
@@ -724,6 +740,26 @@ mod tests {
         assert_eq!(zone_at(&sheet, Point::new(20.0, 20.0)), "A1");
         assert_eq!(zone_at(&sheet, Point::new(250.0, 70.0)), "B3");
         assert_eq!(zone_at(&sheet, Point::new(400.0, 280.0)), "F4");
+    }
+
+    /// A sheet can write its zone address EPLAN style, column first from zero and then the row letter, e.g. "8:B".
+    /// シートはゾーン住所をEPLAN流 (0始まりの列を先に、次に行の英字、例「8:B」) で書ける。
+    #[test]
+    fn zone_address_can_be_written_eplan_style() {
+        use crate::frame_template::LabelStyle;
+        let mut sheet = Sheet::new("t", PaperSize::A3, Orientation::Landscape);
+        sheet.zone_cols = 10;
+        sheet.zone_rows = 8;
+        sheet.zone_address = Some(ZoneAddress {
+            col_labels: LabelStyle::NumericZero,
+            row_labels: LabelStyle::Alpha,
+            col_first: true,
+            separator: ":".into(),
+        });
+        // 列幅40mm、行高さ約34.6mm
+        assert_eq!(zone_at(&sheet, Point::new(20.0, 20.0)), "0:A");
+        assert_eq!(zone_at(&sheet, Point::new(345.0, 50.0)), "8:B");
+        assert_eq!(zone_grid(&sheet, Point::new(345.0, 50.0)), (1, 8), "読み順の比較は書き方に左右されない");
     }
 
     /// Points outside the drawing frame are rounded to the nearest zone instead of producing an invalid address.

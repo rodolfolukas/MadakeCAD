@@ -272,6 +272,9 @@ pub enum LabelStyle {
     Numeric,
     /// A, B, C … (26を超えるとAへ戻る)
     Alpha,
+    /// 0, 1, 2 … (EPLAN style: columns numbered from zero).
+    /// 0, 1, 2 … (EPLAN流: 列を0から数える)。
+    NumericZero,
 }
 
 impl LabelStyle {
@@ -279,6 +282,7 @@ impl LabelStyle {
     pub fn label(&self, i: u32) -> String {
         match self {
             LabelStyle::Numeric => (i + 1).to_string(),
+            LabelStyle::NumericZero => i.to_string(),
             LabelStyle::Alpha => char::from(b'A' + (i % 26) as u8).to_string(),
         }
     }
@@ -1469,6 +1473,16 @@ mod tests {
         assert_eq!(LabelStyle::Alpha.label(0), "A");
         assert_eq!(LabelStyle::Alpha.label(25), "Z");
         assert_eq!(LabelStyle::Alpha.label(26), "A");
+    }
+
+    /// Zero-based numeric labels count 0,1,2 like EPLAN columns.
+    /// 0始まりの数字の目盛はEPLANの列のように0,1,2…と数える。
+    #[test]
+    fn zero_based_numeric_labels_start_at_zero() {
+        assert_eq!(LabelStyle::NumericZero.label(0), "0");
+        assert_eq!(LabelStyle::NumericZero.label(9), "9");
+        let json = serde_json::to_string(&LabelStyle::NumericZero).unwrap();
+        assert_eq!(json, "\"numeric_zero\"");
     }
 
     /// The frame editor saves a user frame as {id}.json in the user folder, and the list then shows it as a user frame with the edits.

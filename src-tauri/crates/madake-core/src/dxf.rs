@@ -1308,6 +1308,18 @@ pub fn sheet_to_dxf_with_frame(
                 0,
                 no,
             );
+        } else if sheet.wire_numbers_vertical {
+            // 配線に沿って縦 (90°、下から上へ読む)。中央揃え・ベースラインで配線の左へ
+            w.text(
+                ms,
+                LAYER_WIRENO,
+                (mid.x - crate::svg::WIRE_NO_GAP, fy(mid.y)),
+                crate::svg::WIRE_NO_FONT,
+                90.0,
+                1,
+                0,
+                no,
+            );
         } else {
             w.text(
                 ms,

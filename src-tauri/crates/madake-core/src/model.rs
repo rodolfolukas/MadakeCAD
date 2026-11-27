@@ -88,6 +88,22 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+/// Zone address format of a sheet ([`Sheet::zone_address`]): label style of columns and rows and their order.
+/// シートのゾーン住所の書き方 ([`Sheet::zone_address`])。列・行の目盛文字と、どちらを先に書くか。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ZoneAddress {
+    pub col_labels: crate::frame_template::LabelStyle,
+    pub row_labels: crate::frame_template::LabelStyle,
+    /// Column before row ("8:B") instead of row before column ("B8").
+    /// 列を先に書く ("8:B")。falseなら行が先 ("B8")。
+    #[serde(default)]
+    pub col_first: bool,
+    /// Text between the two parts (":" for EPLAN, empty for the madake default).
+    /// 2つの間に入れる文字 (EPLANは":"、既定は空)。
+    #[serde(default)]
+    pub separator: String,
+}
+
 /// タグ付きネットラベルの行き先 (別シートの同名ラベルの場所) の書き方 ([`Sheet::xref_style`])。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -401,6 +417,14 @@ pub struct Sheet {
     /// タグ付きネットラベルの行き先の書き方。既定はゾーン住所を旗の外へ小さく書く (従来どおり)。
     #[serde(default, skip_serializing_if = "XrefStyle::is_default")]
     pub xref_style: XrefStyle,
+    /// How the zone part of an address is written. `None` = madake default ("C2": row letter, then column from 1).
+    /// ゾーン住所の書き方。`None`は既定 (行の英字+1始まりの列、例 "C2")。EPLAN流 ("8:B") はここで指定する。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone_address: Option<ZoneAddress>,
+    /// Write wire numbers on vertical wires rotated along the wire (EPLAN style) instead of horizontally.
+    /// 縦の配線の線番を、横書きでなく配線に沿って縦に書く (EPLAN流)。
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub wire_numbers_vertical: bool,
     /// 整えバリアントの複製なら、その元シートのid ([`crate::variants`])。
     ///
     /// 比較のために一時的に増えるシートで、比較が終われば消える。**図面全体を見渡す
@@ -445,6 +469,8 @@ impl Sheet {
             vivid_wire_colors: false,
             hide_wire_numbers: false,
             xref_style: XrefStyle::Zone,
+            zone_address: None,
+            wire_numbers_vertical: false,
             variant_of: None,
             entities: BTreeMap::new(),
         }

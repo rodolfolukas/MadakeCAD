@@ -1327,6 +1327,12 @@ fn render_wire_numbers(out: &mut String, sheet: &Sheet, symbols: &[SymbolDef]) {
         let mid = midpoint(&a, &b);
         if (b.x - a.x).abs() >= (b.y - a.y).abs() {
             text_family_el(out, mid.x, mid.y - gap, font, "#000", "middle", "monospace", no);
+        } else if sheet.wire_numbers_vertical {
+            // 配線に沿って縦に (下から上へ読む)。ベースラインが配線の左 gap の位置に来る
+            let (x, y) = (mid.x - gap, mid.y);
+            let mut s = String::new();
+            text_family_el(&mut s, x, y, font, "#000", "middle", "monospace", no);
+            let _ = write!(out, "<g transform=\"rotate(-90 {} {})\">\n{s}</g>\n", n(x), n(y));
         } else {
             text_family_el(out, mid.x - gap, mid.y, font, "#000", "end", "monospace", no);
         }
@@ -3209,6 +3215,21 @@ mod tests {
         assert_eq!(attr(line, "x"), Some(77.5), "中点の2.5mm左: {line}");
         assert_eq!(attr(line, "y"), Some(60.0), "中点のy: {line}");
         assert!(line.contains("text-anchor=\"end\""), "{line}");
+    }
+
+    /// With vertical wire numbers on, the number of a vertical wire is rotated to run along the wire, 2.5 mm to its left.
+    /// 縦の線番を有効にすると、縦向きの配線の線番は配線に沿って回転し、配線の2.5mm左に描かれる。
+    #[test]
+    fn svg_can_write_wire_numbers_along_vertical_wires() {
+        let mut sheet = sheet_with(vec![numbered_wire(&[(80.0, 40.0), (80.0, 80.0)], Some("7"))]);
+        sheet.wire_numbers_vertical = true;
+        let svg = sheet_to_svg(&sheet, &builtin_symbols(), &[]);
+        assert!(svg.contains("<g transform=\"rotate(-90 77.500 60)\">"), "{svg}");
+        // 横の配線はこれまでどおり上に横書き
+        let mut sheet = sheet_with(vec![numbered_wire(&[(40.0, 80.0), (80.0, 80.0)], Some("8"))]);
+        sheet.wire_numbers_vertical = true;
+        let svg = sheet_to_svg(&sheet, &builtin_symbols(), &[]);
+        assert!(!svg.contains("rotate(-90"), "{svg}");
     }
 
     /// One net is labelled once, at the middle of its longest segment, however many wires it is drawn with.

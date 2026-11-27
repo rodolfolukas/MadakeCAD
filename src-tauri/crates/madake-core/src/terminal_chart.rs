@@ -289,12 +289,8 @@ pub fn row_order_of(attrs: &BTreeMap<String, String>) -> RowOrder {
 
 /// 図面上の位置を読み順 (行=英字を上から、列=数字を左から) で比較できる形にする
 /// ([`crate::xref::zone_at`] が作る `"B3"` のような表記を`(行, 列)`へ戻すだけ)。
-fn reading_order_key(sheet: &Sheet, p: Point) -> (char, u32) {
-    let zone = crate::xref::zone_at(sheet, p);
-    let mut chars = zone.chars();
-    let row = chars.next().unwrap_or('A');
-    let col: u32 = chars.as_str().parse().unwrap_or(0);
-    (row, col)
+fn reading_order_key(sheet: &Sheet, p: Point) -> (u32, u32) {
+    crate::xref::zone_grid(sheet, p)
 }
 
 /// [`TerminalChart::rows`] を`order`に並べ替える。多段端子は**極単位でまとめて動かす**ので、
@@ -360,7 +356,7 @@ pub fn sort_terminal_rows(
             key(a).cmp(&key(b))
         }
         RowOrder::Page => {
-            let key = |c: &(u32, Vec<usize>)| -> (bool, Option<(char, u32)>, u32) {
+            let key = |c: &(u32, Vec<usize>)| -> (bool, Option<(u32, u32)>, u32) {
                 let best = c
                     .1
                     .iter()
